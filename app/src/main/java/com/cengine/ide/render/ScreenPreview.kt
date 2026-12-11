@@ -56,7 +56,7 @@ fun ScreenPreview(
         if (projectDirectory != null && !wallpaperPath.isNullOrBlank()) {
             runCatching {
                 val root = projectDirectory.canonicalFile
-                val clean = wallpaperPath.replace('\\\\', '/').removePrefix("./").removePrefix("/")
+                val clean = wallpaperPath.replace('\\', '/').removePrefix("./").removePrefix("/")
                 val candidates = if ('/' in clean) listOf(clean) else listOf(clean, "assets/$clean")
                 val asset = candidates.asSequence()
                     .map { File(root, it).canonicalFile }

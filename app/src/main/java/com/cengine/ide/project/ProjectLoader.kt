@@ -37,7 +37,7 @@ class ProjectLoader(
 
     private fun resolveAsset(directory: File, path: String): File? = runCatching {
         val root = directory.canonicalFile
-        val clean = path.replace('\\\\', '/').removePrefix("./").removePrefix("/")
+        val clean = path.replace('\\', '/').removePrefix("./").removePrefix("/")
         val candidates = if ('/' in clean) listOf(clean) else listOf(clean, "assets/$clean")
         candidates.asSequence()
             .map { File(root, it).canonicalFile }
@@ -72,7 +72,7 @@ class ProjectLoader(
         issues: MutableList<ProjectIssue>,
     ): UiNode? {
         val displayName = "${ProjectLayout.SOURCE_DIR}/$name"
-        val normalized = name.replace('\\\\', '/').removePrefix("./")
+        val normalized = name.replace('\\', '/').removePrefix("./")
         val file = runCatching { File(sourceDirectory, normalized).canonicalFile }.getOrNull()
         val sourceRoot = runCatching { sourceDirectory.canonicalFile }.getOrNull()
         if (file == null || sourceRoot == null ||
