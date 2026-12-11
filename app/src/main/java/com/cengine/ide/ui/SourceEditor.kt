@@ -32,13 +32,13 @@ private class EditorHandle {
 
 @Composable
 fun SourceEditor(file: File, onClose: (saved: Boolean) -> Unit) {
-    val dark = false
+    val dark = true
     val handle = remember { EditorHandle() }
     val initialText = remember(file) { runCatching { file.readText() }.getOrDefault("") }
     remember(dark) { TextMateSetup.applyTheme(dark) }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFFFECEA)),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF211C17)),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
@@ -47,15 +47,15 @@ fun SourceEditor(file: File, onClose: (saved: Boolean) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
-                text = file.nameWithoutExtension.replaceFirstChar { it.uppercase() } + " — AndroidCEngine",
+                text = file.nameWithoutExtension.replaceFirstChar { it.uppercase() } + " — ACEngine",
                 modifier = Modifier.weight(1f),
-                color = Color(0xFF332927),
+                color = Color(0xFFE9DED2),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
             )
-            TextButton(onClick = { handle.editor?.undo() }) { Text("↶", color = Color(0xFF332927), style = MaterialTheme.typography.headlineSmall) }
-            TextButton(onClick = { handle.editor?.redo() }) { Text("↷", color = Color(0xFF8C8583), style = MaterialTheme.typography.headlineSmall) }
-            TextButton(onClick = { onClose(false) }) { Text("⋮", color = Color(0xFF332927), style = MaterialTheme.typography.headlineSmall) }
+            TextButton(onClick = { handle.editor?.undo() }) { Text("↶", color = Color(0xFFE9DED2), style = MaterialTheme.typography.headlineSmall) }
+            TextButton(onClick = { handle.editor?.redo() }) { Text("↷", color = Color(0xFF9B8B78), style = MaterialTheme.typography.headlineSmall) }
+            TextButton(onClick = { onClose(false) }) { Text("⋮", color = Color(0xFFE9DED2), style = MaterialTheme.typography.headlineSmall) }
         }
         AndroidView(
             modifier = Modifier.fillMaxWidth().weight(1f),
@@ -81,7 +81,7 @@ fun SourceEditor(file: File, onClose: (saved: Boolean) -> Unit) {
             },
         )
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color(0xFFFFF7F5)).padding(horizontal = 12.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().background(Color(0xFF29231C)).padding(horizontal = 12.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -90,15 +90,15 @@ fun SourceEditor(file: File, onClose: (saved: Boolean) -> Unit) {
                     handle.editor?.let { editor ->
                         editor.insertText(symbol, 1)
                     }
-                }) { Text(symbol, color = Color(0xFF302B2A), style = MaterialTheme.typography.titleMedium) }
+                }) { Text(symbol, color = Color(0xFFE9DED2), style = MaterialTheme.typography.titleMedium) }
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color(0xFFFFECEA)).padding(horizontal = 16.dp, vertical = 7.dp),
+            modifier = Modifier.fillMaxWidth().background(Color(0xFF211C17)).padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(file.name, color = Color(0xFF6B5B58), modifier = Modifier.weight(1f))
-            Text("Sora Editor · XML", color = Color(0xFF6B5B58))
+            Text(file.name, color = Color(0xFFCBBBA8), modifier = Modifier.weight(1f))
+            Text("Sora Editor · XML", color = Color(0xFFCBBBA8))
             Button(onClick = {
                 val text = handle.editor?.text?.toString() ?: return@Button
                 onClose(runCatching { file.writeText(text) }.isSuccess)

@@ -4,6 +4,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -27,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.cengine.ide.launcher.ActiveProjectStore
 import com.cengine.ide.launcher.LaunchGate
@@ -61,6 +66,7 @@ private val ASSET_MIME_TYPES = arrayOf(
 @Composable
 fun EngineScreen(root: File, onOpenHomeSettings: () -> Unit) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val projectsDirectory = remember { File(root, "projects").apply { mkdirs() } }
     val exportsDirectory = remember { File(root, "exports").apply { mkdirs() } }
     val loader = remember { ProjectLoader() }
@@ -216,108 +222,102 @@ fun EngineScreen(root: File, onOpenHomeSettings: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 18.dp, vertical = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("AndroidCEngine", style = MaterialTheme.typography.headlineMedium)
-        Text("Launcher ativo: ${activeDirectory?.name ?: "nenhum"}")
+        Text("ACEngine", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onBackground)
+        Text("Android customization studio", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("WORKSPACE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("Launcher ativo: ${activeDirectory?.name ?: "nenhum"}", color = MaterialTheme.colorScheme.onSurface)
+                ImportSection(
+                    folderName = folderName,
+                    zipFiles = zipFiles,
+                    projectSelected = selected != null,
+                    assetFolder = assetFolder,
+                    onAssetFolderChange = { folder -> assetFolder = folder },
+                    onPickZip = { pickZip.launch(ZIP_MIME_TYPES) },
+                    onPickFolder = { pickFolder.launch(null) },
+                    onImportFolderZip = { file -> importZipFrom(file.uri) },
+                    onPickAssets = { pickAssets.launch(ASSET_MIME_TYPES) },
+                )
+            }
+        }
 
-        ImportSection(
-            folderName = folderName,
-            zipFiles = zipFiles,
-            projectSelected = selected != null,
-            assetFolder = assetFolder,
-            onAssetFolderChange = { folder -> assetFolder = folder },
-            onPickZip = { pickZip.launch(ZIP_MIME_TYPES) },
-            onPickFolder = { pickFolder.launch(null) },
-            onImportFolderZip = { file -> importZipFrom(file.uri) },
-            onPickAssets = { pickAssets.launch(ASSET_MIME_TYPES) },
-        )
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("CREATE PROJECT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text("Descrição") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = developer, onValueChange = { developer = it }, label = { Text("Desenvolvedor") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = version, onValueChange = { version = it }, label = { Text("Versão") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    if (name.isBlank()) status = "Informe o nome do projeto"
+                    else runCatching { factory.create(projectsDirectory, name, description, developer, version) }
+                        .onSuccess { showImported(it, "Projeto criado: ${it.name}") }
+                        .onFailure { status = "Erro ao criar: ${it.message}" }
+                }, modifier = Modifier.fillMaxWidth()) { Text("＋  Criar projeto") }
+            }
+        }
 
-        Text("Novo projeto", style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
-            label = { Text("Nome") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = description,
-            onValueChange = { description = it },
-            label = { Text("Descrição") },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = developer,
-            onValueChange = { developer = it },
-            label = { Text("Desenvolvedor") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = version,
-            onValueChange = { version = it },
-            label = { Text("Versão") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = {
-                if (name.isBlank()) {
-                    status = "Informe o nome do projeto"
-                } else {
-                    runCatching {
-                        factory.create(projectsDirectory, name, description, developer, version)
-                    }.onSuccess { created ->
-                        showImported(created, "Projeto criado: ${created.name}")
-                    }.onFailure { error ->
-                        status = "Erro ao criar: ${error.message}"
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("PROJECTS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                if (projects.isEmpty()) Text("Nenhum projeto ainda", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                projects.forEach { directory ->
+                    TextButton(onClick = { selected = directory; issues = emptyList(); status = null }) {
+                        Text((if (directory == selected) "●  " else "   ") + directory.name)
                     }
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Criar projeto") }
-
-        Text("Projetos", style = MaterialTheme.typography.titleMedium)
-        if (projects.isEmpty()) {
-            Text("Nenhum projeto ainda")
-        }
-        projects.forEach { directory ->
-            TextButton(onClick = {
-                selected = directory
-                issues = emptyList()
-                status = null
-            }) {
-                Text(if (directory == selected) "▶ ${directory.name}" else directory.name)
             }
         }
 
         selected?.let { directory ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { validateProject(directory) }) { Text("Validar") }
-                Button(onClick = { runProject(directory) }) { Text("Run") }
-                Button(onClick = { exportProject(directory) }) { Text("Empacotar") }
-            }
-            Button(onClick = { activateLauncher(directory) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Ativar como launcher")
-            }
-            Text("Arquivos", style = MaterialTheme.typography.titleSmall)
-            sourceFiles(directory).forEach { file ->
-                TextButton(onClick = { editing = file }) { Text("Editar ${file.name}") }
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(directory.name, style = MaterialTheme.typography.titleLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { validateProject(directory) }) { Text("Validar") }
+                        Button(onClick = { runProject(directory) }) { Text("▶ Run") }
+                        TextButton(onClick = { exportProject(directory) }) { Text("Exportar") }
+                    }
+                    Button(onClick = { activateLauncher(directory) }, modifier = Modifier.fillMaxWidth()) { Text("Definir como launcher") }
+                    Text("EXPLORER", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    projectFiles(directory).forEach { file ->
+                        val relative = file.relativeTo(directory).invariantSeparatorsPath
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(if (file.extension.equals("xml", true)) "◇" else "▧", color = MaterialTheme.colorScheme.primary)
+                            TextButton(
+                                onClick = {
+                                    if (file.extension.equals("xml", true)) editing = file
+                                    else {
+                                        clipboard.setText(AnnotatedString(relative))
+                                        status = "Caminho copiado: $relative"
+                                    }
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { Text(relative, color = MaterialTheme.colorScheme.onSurface) }
+                            if (!file.extension.equals("xml", true)) {
+                                TextButton(onClick = {
+                                    clipboard.setText(AnnotatedString(relative))
+                                    status = "Caminho copiado: $relative"
+                                }) { Text("Copiar") }
+                            }
+                        }
+                    }
+                    Text("Toque em um XML para editar. Toque em um asset para copiar seu caminho e usar no XML.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
-
-        status?.let { message -> Text(message) }
-        issues.forEach { issue ->
-            Text(issue.describe(), color = MaterialTheme.colorScheme.error)
-        }
-        if (issues.isNotEmpty()) {
-            Button(onClick = onOpenHomeSettings, modifier = Modifier.fillMaxWidth()) {
-                Text("Escolher launcher padrão")
-            }
-        }
+        status?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
+        issues.forEach { issue -> Text(issue.describe(), color = MaterialTheme.colorScheme.error) }
+        if (issues.isNotEmpty()) Button(onClick = onOpenHomeSettings, modifier = Modifier.fillMaxWidth()) { Text("Escolher launcher padrão") }
     }
 
     agslPending?.let { project ->
@@ -353,15 +353,15 @@ private fun PreviewScreen(screen: UiNode, projectDirectory: File?, onAction: (St
 private fun listProjects(directory: File): List<File> =
     directory.listFiles { file -> file.isDirectory }?.sortedBy { it.name }.orEmpty()
 
-private fun sourceFiles(directory: File): List<File> =
-    File(directory, ProjectLayout.SOURCE_DIR)
-        .listFiles { file -> file.isFile && file.extension == "xml" }
-        ?.sortedBy { it.name }
-        .orEmpty()
+private fun projectFiles(directory: File): List<File> =
+    directory.walkTopDown()
+        .filter { file -> file.isFile && file.name != ProjectLayout.MANIFEST_FILE }
+        .sortedBy { it.relativeTo(directory).invariantSeparatorsPath }
+        .toList()
 
 private fun agslMessage(project: LoadedProject): String =
     "Your device version is \"Android ${Build.VERSION.RELEASE}\"; " +
-        "the \"${project.manifest.name}\" app is not compatible.\n\n" +
-        "Reason :\nUses shaders AGSL (Android 13+)\n\n" +
+        "the \"${project.manifest.name}\" app is not compatible.\\n\\n" +
+        "Reason :\\nUses shaders AGSL (Android 13+)\\n\\n" +
         "You can continue using the application, but some elements may fail when applied, " +
         "do you want to continue?"
