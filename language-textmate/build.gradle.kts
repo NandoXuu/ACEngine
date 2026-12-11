@@ -30,6 +30,7 @@ android {
 
 dependencies {
     compileOnly(project(":editor"))
+    compileOnly("io.github.rosemoe:oniguruma-native:0.24.4")
     implementation("androidx.annotation:annotation:1.11.0")
     implementation("androidx.collection:collection:1.7.0")
     implementation("com.google.code.gson:gson:2.15.0")

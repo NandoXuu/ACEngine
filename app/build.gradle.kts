@@ -36,4 +36,5 @@ dependencies {
 
     implementation(project(":editor"))
     implementation(project(":language-textmate"))
+    implementation("io.github.rosemoe:oniguruma-native:0.24.4")
 }
