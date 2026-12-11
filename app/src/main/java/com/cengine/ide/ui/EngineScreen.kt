@@ -109,6 +109,14 @@ fun EngineScreen(root: File, onOpenHomeSettings: () -> Unit) {
         }
     }
 
+    val roleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
+        status = if (LaunchGate.isDefaultHome(context)) {
+            "Projeto ativo como launcher"
+        } else {
+            "O launcher não foi definido como padrão"
+        }
+    }
+
     fun activateLauncher(directory: File) {
         val result = loader.load(directory)
         issues = result.issues
@@ -161,14 +169,6 @@ fun EngineScreen(root: File, onOpenHomeSettings: () -> Unit) {
             "Assets importados: $imported"
         } else {
             "Assets importados: $imported · falhas: ${errors.joinToString()}"
-        }
-    }
-
-    val roleRequest = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
-        status = if (LaunchGate.isDefaultHome(context)) {
-            "Projeto ativo como launcher"
-        } else {
-            "O launcher não foi definido como padrão"
         }
     }
 
