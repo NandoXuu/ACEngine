@@ -54,15 +54,7 @@ fun ScreenPreview(
     val wallpaperPath = screen.attributes["wallpaperSrc"]
     val wallpaperBitmap = remember(projectDirectory, wallpaperPath) {
         if (projectDirectory != null && !wallpaperPath.isNullOrBlank()) {
-            runCatching {
-                val root = projectDirectory.canonicalFile
-                val clean = wallpaperPath.replace('\\', '/').removePrefix("./").removePrefix("/")
-                val candidates = if ('/' in clean) listOf(clean) else listOf(clean, "assets/$clean")
-                val asset = candidates.asSequence()
-                    .map { File(root, it).canonicalFile }
-                    .firstOrNull { it.path.startsWith(root.path + File.separator) && it.isFile }
-                asset?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
-            }.getOrNull()
+            runCatching { BitmapFactory.decodeFile(File(projectDirectory, wallpaperPath).absolutePath)?.asImageBitmap() }.getOrNull()
         } else null
     }
     val base = if (background != null) modifier.background(background) else modifier

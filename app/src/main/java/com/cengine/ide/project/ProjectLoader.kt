@@ -26,23 +26,17 @@ class ProjectLoader(
         val issues = mutableListOf<ProjectIssue>()
         val manifest = readManifest(directory, issues) ?: return LoadResult(null, issues)
         val sourceDirectory = File(directory, ProjectLayout.SOURCE_DIR)
-        val entryPath = manifest.entry.removePrefix("src/").removePrefix("./")
-        val entryRoot = parseSource(sourceDirectory, entryPath, issues) ?: return LoadResult(null, issues)
-        val screen = expandImports(entryRoot, sourceDirectory, listOf(entryPath), issues)
+        val entryRoot = parseSource(sourceDirectory, manifest.entry, issues) ?: return LoadResult(null, issues)
+        val screen = expandImports(entryRoot, sourceDirectory, listOf(manifest.entry), issues)
         issues.addAll(validator.validate(screen) { path ->
-            resolveAsset(directory, path)?.isFile == true
+            runCatching {
+                val projectRoot = directory.canonicalFile
+                val asset = File(directory, path).canonicalFile
+                asset.path.startsWith(projectRoot.path + File.separator) && asset.isFile
+            }.getOrDefault(false)
         })
         return LoadResult(LoadedProject(directory, manifest, screen), issues)
     }
-
-    private fun resolveAsset(directory: File, path: String): File? = runCatching {
-        val root = directory.canonicalFile
-        val clean = path.replace('\\', '/').removePrefix("./").removePrefix("/")
-        val candidates = if ('/' in clean) listOf(clean) else listOf(clean, "assets/$clean")
-        candidates.asSequence()
-            .map { File(root, it).canonicalFile }
-            .firstOrNull { it.path.startsWith(root.path + File.separator) && it.isFile }
-    }.getOrNull()
 
     private fun readManifest(directory: File, issues: MutableList<ProjectIssue>): ProjectManifest? {
         val file = File(directory, ProjectLayout.MANIFEST_FILE)
@@ -72,12 +66,10 @@ class ProjectLoader(
         issues: MutableList<ProjectIssue>,
     ): UiNode? {
         val displayName = "${ProjectLayout.SOURCE_DIR}/$name"
-        val normalized = name.replace('\\', '/').removePrefix("./")
-        val file = runCatching { File(sourceDirectory, normalized).canonicalFile }.getOrNull()
+        val file = runCatching { File(sourceDirectory, name).canonicalFile }.getOrNull()
         val sourceRoot = runCatching { sourceDirectory.canonicalFile }.getOrNull()
         if (file == null || sourceRoot == null ||
-            !(file.path.startsWith(sourceRoot.path + File.separator)) || !file.isFile ||
-            file.extension.lowercase() != "xml") {
+            !(file.path.startsWith(sourceRoot.path + File.separator)) || !file.isFile) {
             issues.add(ProjectIssue(displayName, 0, "file not found"))
             return null
         }
@@ -123,22 +115,8 @@ class ProjectLoader(
             issues.add(ProjectIssue(importNode.file, importNode.line, "circular import of \"$target\""))
             return emptyList()
         }
-        val importerPath = importNode.file.removePrefix("${ProjectLayout.SOURCE_DIR}/")
-        val relativeCandidate = File(File(importerPath).parent ?: "", target).invariantSeparatorsPath
-        val candidates = listOf(relativeCandidate, target.removePrefix("./").removePrefix("src/")).distinct()
-        val resolved = candidates.firstOrNull { candidate ->
-            runCatching {
-                val root = sourceDirectory.canonicalFile
-                val file = File(sourceDirectory, candidate).canonicalFile
-                file.path.startsWith(root.path + File.separator) && file.isFile
-            }.getOrDefault(false)
-        } ?: target
-        if (resolved in chain) {
-            issues.add(ProjectIssue(importNode.file, importNode.line, "circular import of \"$resolved\""))
-            return emptyList()
-        }
-        val root = parseSource(sourceDirectory, resolved, issues) ?: return emptyList()
-        return expandImports(root, sourceDirectory, chain + resolved, issues).children
+        val root = parseSource(sourceDirectory, target, issues) ?: return emptyList()
+        return expandImports(root, sourceDirectory, chain + target, issues).children
     }
 
     private companion object {

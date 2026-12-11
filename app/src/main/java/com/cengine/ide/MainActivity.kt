@@ -16,18 +16,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = androidx.compose.ui.graphics.Color(0xFFFFB95C),
-                onPrimary = androidx.compose.ui.graphics.Color(0xFF382000),
-                secondary = androidx.compose.ui.graphics.Color(0xFFD9B98F),
-                background = androidx.compose.ui.graphics.Color(0xFF211C17),
-                surface = androidx.compose.ui.graphics.Color(0xFF29231C),
-                surfaceVariant = androidx.compose.ui.graphics.Color(0xFF393027),
-                onBackground = androidx.compose.ui.graphics.Color(0xFFE9DED2),
-                onSurface = androidx.compose.ui.graphics.Color(0xFFE9DED2),
-                onSurfaceVariant = androidx.compose.ui.graphics.Color(0xFFCBBBA8),
-                outline = androidx.compose.ui.graphics.Color(0xFF55483A),
-            )) {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = androidx.compose.ui.graphics.Color(0xFFB8C6F5),
+                    secondary = androidx.compose.ui.graphics.Color(0xFFAAA5B1),
+                    background = androidx.compose.ui.graphics.Color(0xFF111116),
+                    surface = androidx.compose.ui.graphics.Color(0xFF1D1B20),
+                    onBackground = androidx.compose.ui.graphics.Color(0xFFE7E1EA),
+                    onSurface = androidx.compose.ui.graphics.Color(0xFFE7E1EA),
+                )
+            ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     EngineScreen(
                         root = filesDir,
